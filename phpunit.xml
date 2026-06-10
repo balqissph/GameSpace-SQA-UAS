@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true">
+
+    <!-- Folder tempat file test berada -->
+    <testsuites>
+        <testsuite name="GameSpace PHP Test Suite">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+
+    <!-- PHPUnit 11: gunakan <source> bukan <coverage> untuk filter file yang diukur -->
+    <source>
+        <include>
+            <directory suffix=".php">Gamespace/frontend</directory>
+        </include>
+        <exclude>
+            <directory>vendor</directory>
+            <directory>tests</directory>
+        </exclude>
+    </source>
+
+</phpunit>

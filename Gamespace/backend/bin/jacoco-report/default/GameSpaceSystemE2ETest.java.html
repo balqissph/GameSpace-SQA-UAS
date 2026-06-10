@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSpaceSystemE2ETest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">GameSpaceSystemE2ETest.java</span></div><h1>GameSpaceSystemE2ETest.java</h1><pre class="source lang-java linenums">import org.junit.jupiter.api.*;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+
+<span class="nc" id="L7">public class GameSpaceSystemE2ETest {</span>
+    private WebDriver driver;
+
+    @BeforeAll
+    public static void startServer() throws Exception {
+        // 1. Nyalakan server backend Java di background
+<span class="nc" id="L13">        new Thread(() -&gt; {</span>
+            try {
+<span class="nc" id="L15">                GameSpaceServer.main(new String[]{});</span>
+<span class="nc" id="L16">            } catch (Exception ignored) {}</span>
+<span class="nc" id="L17">        }).start();</span>
+<span class="nc" id="L18">        Thread.sleep(2000); </span>
+<span class="nc" id="L19">    }</span>
+
+    @BeforeEach
+    public void setup() {
+
+<span class="nc" id="L24">        System.setProperty(&quot;webdriver.chrome.driver&quot;, &quot;../lib/chromedriver-win64/chromedriver.exe&quot;);</span>
+<span class="nc" id="L25">        driver = new ChromeDriver();</span>
+<span class="nc" id="L26">    }</span>
+
+    @Test
+    public void testCompleteCheckoutFlow() throws Exception {
+<span class="nc" id="L30">        System.out.println(&quot;Sistem Selenium mulai membuka browser...&quot;);</span>
+        
+        // 3. Robot membuka halaman web PHP
+<span class="nc" id="L33">        driver.get(&quot;http://localhost:8000/Gamespace/frontend/index.php&quot;);</span>
+
+        // 4. Robot mengisi form secara otomatis
+<span class="nc" id="L36">        driver.findElement(By.id(&quot;userId&quot;)).clear();</span>
+<span class="nc" id="L37">        driver.findElement(By.id(&quot;userId&quot;)).sendKeys(&quot;U02&quot;);</span>
+        
+<span class="nc" id="L39">        driver.findElement(By.id(&quot;quantity&quot;)).clear();</span>
+<span class="nc" id="L40">        driver.findElement(By.id(&quot;quantity&quot;)).sendKeys(&quot;25&quot;);</span>
+        
+<span class="nc" id="L42">        driver.findElement(By.id(&quot;catatan&quot;)).clear();</span>
+<span class="nc" id="L43">        driver.findElement(By.id(&quot;catatan&quot;)).sendKeys(&quot;Simulasi E2E dengan Selenium Sukses&quot;);</span>
+
+<span class="nc" id="L45">        System.out.println(&quot;Sistem menekan tombol Checkout...&quot;);</span>
+        // 5. Robot menekan tombol checkout
+<span class="nc" id="L47">        driver.findElement(By.id(&quot;btn-submit&quot;)).click();</span>
+        
+        // Tunggu 2 detik agar halaman web selesai loading
+<span class="nc" id="L50">        Thread.sleep(2000); </span>
+
+        // 6. Validasi apakah robot melihat tulisan sukses di layar browser
+<span class="nc" id="L53">        WebElement headerStatus = driver.findElement(By.tagName(&quot;h1&quot;));</span>
+<span class="nc" id="L54">        Assertions.assertTrue(headerStatus.getText().contains(&quot;Status Transaksi: 200&quot;), &quot;Transaksi gagal diproses oleh server&quot;);</span>
+        
+<span class="nc" id="L56">        WebElement orderNotes = driver.findElement(By.id(&quot;order-notes&quot;));</span>
+<span class="nc" id="L57">        Assertions.assertTrue(orderNotes.getText().contains(&quot;Simulasi E2E dengan Selenium Sukses&quot;), &quot;Catatan tidak terender pada DOM&quot;);</span>
+        
+<span class="nc" id="L59">        System.out.println(&quot;E2E SYSTEM TEST PASSED: Sistem berhasil menyelesaikan transaksi E2E!&quot;);</span>
+<span class="nc" id="L60">    }</span>
+
+    @AfterEach
+    public void tearDown() {
+        // Mematikan browser Chrome setelah tes selesai
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (driver != null) {</span>
+<span class="nc" id="L66">            driver.quit();</span>
+        }
+<span class="nc" id="L68">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

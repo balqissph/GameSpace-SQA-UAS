@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSpaceServerUnitTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">JaCoCo Coverage Report</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">GameSpaceServerUnitTest.java</span></div><h1>GameSpaceServerUnitTest.java</h1><pre class="source lang-java linenums">import org.junit.Assert;
+import org.junit.Test;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.reflect.Method;
+import java.net.URI;
+
+import java.net.InetSocketAddress;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.Headers;
+import com.sun.net.httpserver.HttpContext;
+import com.sun.net.httpserver.HttpPrincipal;
+
+<span class="fc" id="L16">public class GameSpaceServerUnitTest {</span>
+
+    // Helper untuk mengakses fungsi private extractJsonValue menggunakan Reflection
+    private String extractJsonValue(String json, String key) throws Exception {
+<span class="fc" id="L20">        GameSpaceServer.CheckoutHandler handler = new GameSpaceServer.CheckoutHandler();</span>
+<span class="fc" id="L21">        Method extractMethod = GameSpaceServer.CheckoutHandler.class</span>
+<span class="fc" id="L22">                .getDeclaredMethod(&quot;extractJsonValue&quot;, String.class, String.class);</span>
+<span class="fc" id="L23">        extractMethod.setAccessible(true);</span>
+<span class="fc" id="L24">        return (String) extractMethod.invoke(handler, json, key);</span>
+    }
+
+    // Helper untuk mensimulasikan request ke CheckoutHandler dengan Mocking Manual bawaan Java
+    private String urusRequestCheckout(String mockJson, final String method) throws Exception {
+<span class="fc" id="L29">        GameSpaceServer.CheckoutHandler handler = new GameSpaceServer.CheckoutHandler();</span>
+
+<span class="fc" id="L31">        final InputStream requestBodyStream = new ByteArrayInputStream(mockJson.getBytes());</span>
+<span class="fc" id="L32">        final ByteArrayOutputStream responseBodyStream = new ByteArrayOutputStream();</span>
+<span class="fc" id="L33">        final Headers responseHeaders = new Headers();</span>
+
+<span class="fc" id="L35">        HttpExchange fakeExchange = new HttpExchange() {</span>
+<span class="nc" id="L36">            @Override public Headers getRequestHeaders() { return new Headers(); }</span>
+<span class="fc" id="L37">            @Override public Headers getResponseHeaders() { return responseHeaders; }</span>
+<span class="nc" id="L38">            @Override public URI getRequestURI() { return null; }</span>
+<span class="fc" id="L39">            @Override public String getRequestMethod() { return method; }</span>
+<span class="nc" id="L40">            @Override public HttpContext getHttpContext() { return null; }</span>
+<span class="nc" id="L41">            @Override public void close() {}</span>
+<span class="fc" id="L42">            @Override public InputStream getRequestBody() { return requestBodyStream; }</span>
+<span class="fc" id="L43">            @Override public OutputStream getResponseBody() { return responseBodyStream; }</span>
+
+<span class="fc" id="L45">            public int lastResponseCode = 0;</span>
+
+            @Override
+            public void sendResponseHeaders(int rCode, long responseLength) {
+<span class="fc" id="L49">                this.lastResponseCode = rCode;</span>
+<span class="fc" id="L50">            }</span>
+
+<span class="nc" id="L52">            @Override public InetSocketAddress getRemoteAddress() { return null; }</span>
+<span class="fc" id="L53">            @Override public int getResponseCode() { return lastResponseCode; }</span>
+<span class="nc" id="L54">            @Override public InetSocketAddress getLocalAddress() { return null; }</span>
+<span class="nc" id="L55">            @Override public String getProtocol() { return &quot;HTTP/1.1&quot;; }</span>
+<span class="nc" id="L56">            @Override public Object getAttribute(String name) { return null; }</span>
+<span class="nc" id="L57">            @Override public void setAttribute(String name, Object value) {}</span>
+<span class="nc" id="L58">            @Override public void setStreams(InputStream i, OutputStream o) {}</span>
+<span class="nc" id="L59">            @Override public HttpPrincipal getPrincipal() { return null; }</span>
+        };
+
+<span class="fc" id="L62">        handler.handle(fakeExchange);</span>
+
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (!&quot;POST&quot;.equals(method)) {</span>
+<span class="fc" id="L65">            return &quot;HTTP_STATUS_&quot; + fakeExchange.getResponseCode();</span>
+        }
+
+<span class="fc" id="L68">        return responseBodyStream.toString();</span>
+    }
+
+    // ==========================================
+    // SEKTOR 1: MENGETES FUNGSI EXTRACT JSON
+    // ==========================================
+
+    @Test
+    public void testExtractJsonValueIsolated() throws Exception {
+        // Branch: key ditemukan, value pakai quotes, endIndex dari koma
+<span class="fc" id="L78">        String mockJson = &quot;{\&quot;userId\&quot;: \&quot;U02\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;10\&quot;}&quot;;</span>
+<span class="fc" id="L79">        String quantity = extractJsonValue(mockJson, &quot;quantity&quot;);</span>
+<span class="fc" id="L80">        String userId   = extractJsonValue(mockJson, &quot;userId&quot;);</span>
+
+<span class="fc" id="L82">        Assert.assertEquals(&quot;Kuantitas gagal diekstrak dengan benar&quot;, &quot;10&quot;, quantity);</span>
+<span class="fc" id="L83">        Assert.assertEquals(&quot;User ID gagal diekstrak dengan benar&quot;, &quot;U02&quot;, userId);</span>
+<span class="fc" id="L84">    }</span>
+
+    @Test
+    public void testExtractJsonValueKeyNotFound() throws Exception {
+        // Branch: startIndex == -1, return &quot;&quot;
+<span class="fc" id="L89">        String mockJson = &quot;{\&quot;userId\&quot;: \&quot;U01\&quot;}&quot;;</span>
+<span class="fc" id="L90">        String result = extractJsonValue(mockJson, &quot;keyTidakAda&quot;);</span>
+<span class="fc" id="L91">        Assert.assertEquals(&quot;Harus return string kosong jika key tidak ada&quot;, &quot;&quot;, result);</span>
+<span class="fc" id="L92">    }</span>
+
+    @Test
+    public void testExtractJsonValueLastKeyInObject() throws Exception {
+        // Branch: key terakhir di JSON, endIndex dari &quot;}&quot; bukan &quot;,&quot;
+<span class="fc" id="L97">        String mockJson = &quot;{\&quot;userId\&quot;: \&quot;U02\&quot;}&quot;;</span>
+<span class="fc" id="L98">        String result = extractJsonValue(mockJson, &quot;userId&quot;);</span>
+<span class="fc" id="L99">        Assert.assertEquals(&quot;Nilai key terakhir harus diekstrak dengan benar&quot;, &quot;U02&quot;, result);</span>
+<span class="fc" id="L100">    }</span>
+
+    @Test
+    public void testExtractJsonValueNumericValue() throws Exception {
+        // Branch: value tanpa quotes (angka) → cabang startsWith('&quot;') == false
+<span class="fc" id="L105">        String mockJson = &quot;{\&quot;quantity\&quot;: 5}&quot;;</span>
+<span class="fc" id="L106">        String result = extractJsonValue(mockJson, &quot;quantity&quot;);</span>
+<span class="fc" id="L107">        Assert.assertEquals(&quot;Nilai numerik tanpa quotes harus diekstrak dengan benar&quot;, &quot;5&quot;, result);</span>
+<span class="fc" id="L108">    }</span>
+
+    // ==========================================
+    // SEKTOR 2: MENGETES PERCABANGAN DISKON (BRANCH COVERAGE)
+    // ==========================================
+
+    @Test
+    public void testDiskonQuantity20() throws Exception {
+        // Qty 25 → Base 2.500.000 * 0.85 = 2.125.000 → Regular (&gt;1.5jt) → -50.000 = 2.075.000
+        // U01 = REGULAR di users.json
+<span class="fc" id="L118">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U01\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;25\&quot;}&quot;;</span>
+<span class="fc" id="L119">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="fc" id="L121">        Assert.assertTrue(&quot;Harus sukses&quot;, resJson.contains(&quot;\&quot;status\&quot;: \&quot;success\&quot;&quot;));</span>
+<span class="nc" id="L122">        Assert.assertTrue(&quot;Total akhir salah untuk Qty 25&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 2075000.0&quot;));</span>
+<span class="nc" id="L123">    }</span>
+
+    @Test
+    public void testDiskonQuantity10() throws Exception {
+        // Qty 10 → Base 1.000.000 * 0.90 = 900.000 → Regular (&lt;=1.5jt) → Tetap 900.000
+<span class="fc" id="L128">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U01\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;10\&quot;}&quot;;</span>
+<span class="fc" id="L129">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="nc" id="L131">        Assert.assertTrue(&quot;Total akhir salah untuk Qty 10&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 900000.0&quot;));</span>
+<span class="nc" id="L132">    }</span>
+
+    @Test
+    public void testDiskonQuantity5() throws Exception {
+        // Qty 5 → Base 500.000 * 0.95 = 475.000 → Regular (&lt;=1.5jt) → Tetap 475.000
+<span class="fc" id="L137">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U01\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;5\&quot;}&quot;;</span>
+<span class="fc" id="L138">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="nc" id="L140">        Assert.assertTrue(&quot;Total akhir salah untuk Qty 5&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 475000.0&quot;));</span>
+<span class="nc" id="L141">    }</span>
+
+    @Test
+    public void testTanpaDiskon() throws Exception {
+        // Qty 2 → Base 200.000 → Regular → Tetap 200.000
+<span class="fc" id="L146">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U01\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;2\&quot;}&quot;;</span>
+<span class="fc" id="L147">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="nc" id="L149">        Assert.assertTrue(&quot;Total tanpa diskon salah&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 200000.0&quot;));</span>
+<span class="nc" id="L150">    }</span>
+
+    @Test
+    public void testDiskonUserVIP() throws Exception {
+        // FIX: U02 = VIP di users.json (bukan U01!)
+        // Qty 2 → Base 200.000 → VIP Diskon 20% → 200.000 * 0.80 = 160.000
+<span class="fc" id="L156">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U02\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;2\&quot;}&quot;;</span>
+<span class="fc" id="L157">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="fc" id="L159">        Assert.assertTrue(&quot;Diskon untuk user VIP salah&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 160000.0&quot;));</span>
+<span class="fc" id="L160">    }</span>
+
+    @Test
+    public void testDiskonVIPDenganQuantityBesar() throws Exception {
+        // U02 = VIP, Qty 20 → Base 2.000.000 * 0.85 = 1.700.000 → VIP * 0.80 = 1.360.000
+        // Branch: quantity &gt;= 20 DAN userRole VIP → dua diskon sekaligus
+<span class="fc" id="L166">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U02\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;20\&quot;}&quot;;</span>
+<span class="fc" id="L167">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="fc" id="L169">        Assert.assertTrue(&quot;Harus sukses&quot;, resJson.contains(&quot;\&quot;status\&quot;: \&quot;success\&quot;&quot;));</span>
+<span class="fc" id="L170">        Assert.assertTrue(&quot;Total VIP + diskon qty 20 salah&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 1360000.0&quot;));</span>
+<span class="fc" id="L171">    }</span>
+
+    @Test
+    public void testDiskonRegularTotalLebihDari1_5Juta() throws Exception {
+        // U01 = REGULAR, Qty 20 → Base 2.000.000 * 0.85 = 1.700.000 → Regular &gt;1.5jt → -50.000 = 1.650.000
+        // Branch: non-VIP DAN total &gt; 1.500.000
+<span class="fc" id="L177">        String reqJson = &quot;{\&quot;userId\&quot;: \&quot;U01\&quot;, \&quot;productId\&quot;: \&quot;G001\&quot;, \&quot;quantity\&quot;: \&quot;20\&quot;}&quot;;</span>
+<span class="fc" id="L178">        String resJson = urusRequestCheckout(reqJson, &quot;POST&quot;);</span>
+
+<span class="nc" id="L180">        Assert.assertTrue(&quot;Total Regular &gt;1.5jt salah&quot;, resJson.contains(&quot;\&quot;finalTotal\&quot;: 1650000.0&quot;));</span>
+<span class="nc" id="L181">    }</span>
+
+    @Test
+    public void testMethodSelainPOST() throws Exception {
+        // Branch: non-POST → HTTP 405
+<span class="fc" id="L186">        String resJson = urusRequestCheckout(&quot;{}&quot;, &quot;GET&quot;);</span>
+
+<span class="fc" id="L188">        Assert.assertEquals(&quot;Harus mengembalikan HTTP Status 405&quot;, &quot;HTTP_STATUS_405&quot;, resJson);</span>
+<span class="fc" id="L189">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
