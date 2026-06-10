@@ -1,0 +1,150 @@
+name: GameSpace CI Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout kode dari repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Java JDK 21
+      - name: Setup Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      # 3. Setup PHP 8.2
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: xdebug
+          coverage: xdebug
+
+      # 4. Install PHP dependencies (PHPUnit via Composer)
+      - name: Install PHP Dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      # 5. Compile semua file Java
+      - name: Compile Java Sources
+        working-directory: Gamespace/backend
+        run: |
+          javac -cp ".:../lib/junit-platform-console-standalone-1.13.0-M3.jar" \
+            GameSpaceServer.java \
+            GameSpaceServerUnitTest.java \
+            GameSpaceIntegrationTest.java
+
+      # 6. Jalankan Java Backend di background (port 8080)
+      - name: Start Java Backend Server
+        working-directory: Gamespace/backend
+        run: |
+          java -cp ".:../lib/junit-platform-console-standalone-1.13.0-M3.jar" \
+            GameSpaceServer &
+          echo "Menunggu server siap..."
+          sleep 3
+          echo "Backend server berjalan di port 8080"
+
+      # 7. Jalankan PHP Web Server di background (port 8000)
+      - name: Start PHP Web Server
+        run: |
+          php -S localhost:8000 -t Gamespace/frontend &
+          echo "Menunggu PHP server siap..."
+          sleep 2
+          echo "PHP server berjalan di port 8000"
+
+      # 8. Jalankan Unit Test Java
+      - name: Run Java Unit Tests
+        working-directory: Gamespace/backend
+        run: |
+          java -cp ".:../lib/junit-platform-console-standalone-1.13.0-M3.jar" \
+            org.junit.platform.console.ConsoleLauncher \
+            --select-class=GameSpaceServerUnitTest \
+            --fail-if-no-tests
+
+      # 9. Jalankan Integration Test Java
+      - name: Run Java Integration Tests
+        working-directory: Gamespace/backend
+        run: |
+          java -cp ".:../lib/junit-platform-console-standalone-1.13.0-M3.jar" \
+            org.junit.platform.console.ConsoleLauncher \
+            --select-class=GameSpaceIntegrationTest \
+            --fail-if-no-tests
+
+      # 10. Jalankan JaCoCo Coverage (Unit + Integration, tanpa E2E)
+      - name: Run Java Coverage (JaCoCo)
+        working-directory: Gamespace/backend
+        run: |
+          java -javaagent:../lib/jacoco/jacocoagent.jar=destfile=jacoco_all.exec \
+            -cp ".:../lib/junit-platform-console-standalone-1.13.0-M3.jar" \
+            org.junit.platform.console.ConsoleLauncher \
+            --select-class=GameSpaceServerUnitTest \
+            --select-class=GameSpaceIntegrationTest
+
+          java -jar ../lib/jacoco/jacococli.jar report jacoco_all.exec \
+            --classfiles GameSpaceServer.class \
+            --classfiles "GameSpaceServer\$CheckoutHandler.class" \
+            --classfiles GameSpaceServerUnitTest.class \
+            --classfiles GameSpaceIntegrationTest.class \
+            --sourcefiles GameSpaceServer.java \
+            --sourcefiles GameSpaceServerUnitTest.java \
+            --sourcefiles GameSpaceIntegrationTest.java \
+            --html jacoco-report \
+            --xml jacoco-report.xml
+
+      # 11. Cek minimum coverage 75%
+      - name: Check Java Coverage Minimum 75%
+        working-directory: Gamespace/backend
+        run: |
+          COVERAGE=$(python3 -c "
+          import xml.etree.ElementTree as ET
+          tree = ET.parse('jacoco-report.xml')
+          root = tree.getroot()
+          for counter in root.iter('counter'):
+              if counter.get('type') == 'INSTRUCTION':
+                  missed = int(counter.get('missed'))
+                  covered = int(counter.get('covered'))
+                  total = missed + covered
+                  pct = covered / total * 100
+                  print(f'{pct:.1f}')
+                  break
+          ")
+          echo "Java Instruction Coverage: ${COVERAGE}%"
+          python3 -c "
+          val = float('${COVERAGE}')
+          assert val >= 75, f'GAGAL: Coverage {val:.1f}% di bawah target 75%'
+          print(f'LULUS: Coverage {val:.1f}% memenuhi target 75%')
+          "
+
+      # 12. Jalankan PHP Tests dengan Coverage
+      - name: Run PHP Tests with Coverage
+        run: |
+          php -d xdebug.mode=coverage \
+            vendor/bin/phpunit \
+            --configuration phpunit.xml \
+            --coverage-text \
+            --colors=never
+
+      # 13. Upload laporan JaCoCo sebagai artifact
+      - name: Upload JaCoCo Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-coverage-report
+          path: Gamespace/backend/jacoco-report/
+
+      # 14. Upload laporan PHP Coverage sebagai artifact
+      - name: Upload PHP Coverage Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: php-coverage-report
+          path: coverage-report/
